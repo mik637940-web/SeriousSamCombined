@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "SeriousSamCombined-source.zip"
+      - ".github/workflows/build.yml"
 
 jobs:
   build:
