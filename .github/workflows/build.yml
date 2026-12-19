@@ -1,0 +1,44 @@
+name: Build SeriousSamCombined.apk
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "SeriousSamCombined-source.zip"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+      - name: Extract source archive
+        run: |
+          test -f SeriousSamCombined-source.zip
+          unzip -q SeriousSamCombined-source.zip
+          test -f Serious-Sam-Android-1.05.3/gradlew
+      - name: Install Android SDK components
+        working-directory: Serious-Sam-Android-1.05.3
+        run: |
+          SDKM="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses >/dev/null || true
+          "$SDKM" "platforms;android-28" "build-tools;28.0.3" "ndk;21.4.7075529" "cmake;3.10.2.4988404"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+      - name: Build release APK
+        working-directory: Serious-Sam-Android-1.05.3
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+      - name: Collect APK
+        working-directory: Serious-Sam-Android-1.05.3
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/release/*.apk out/SeriousSamCombined.apk
+          unzip -l out/SeriousSamCombined.apk | grep "lib/" | tee out/native-libs.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SeriousSamCombined
+          path: Serious-Sam-Android-1.05.3/out/
